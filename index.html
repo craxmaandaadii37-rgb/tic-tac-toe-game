@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic‑Tac‑Toe — Mobile Responsive</title>
+  <style>
+    :root{
+      --bg:#0f1724; /* dark blue */
+      --card:#0b1220;
+      --accent:#06b6d4; /* teal */
+      --muted:#94a3b8;
+      --win:#10b981; /* green */
+      --lose:#ef4444; /* red */
+      --glass: rgba(255,255,255,0.03);
+      --size: min(90vw,420px);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background: linear-gradient(180deg,var(--bg), #071024 70%);
+      color:#e6eef6;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .app{
+      width:100%;
+      max-width:520px;
+      background:linear-gradient(180deg,var(--card), rgba(11,18,32,0.8));
+      border-radius:16px;
+      padding:20px;
+      box-shadow:0 6px 30px rgba(3,7,18,0.6);
+      backdrop-filter: blur(6px);
+    }
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .title{font-size:1.15rem;font-weight:700;display:flex;gap:8px;align-items:center}
+    .sub{font-size:0.85rem;color:var(--muted)}
+
+    .scoreboard{display:flex;gap:10px;align-items:center}
+    .pill{background:var(--glass);padding:8px 10px;border-radius:10px;font-size:0.95rem;display:flex;gap:8px;align-items:center}
+    .player-mark{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-weight:700}
+    .x{background:rgba(6,182,212,0.12);color:var(--accent)}
+    .o{background:rgba(255,255,255,0.03);color:#f97316}
+
+    .board-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px 0}
+    .status{font-size:0.95rem;color:var(--muted)}
+
+    .board{
+      width:var(--size);
+      height:var(--size);
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      grid-template-rows:repeat(3,1fr);
+      gap:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:10px;
+      border-radius:12px;
+      touch-action: manipulation;
+    }
+
+    .cell{
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:clamp(34px, 10vw, 64px);
+      font-weight:800;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      transition:transform .12s ease, box-shadow .12s ease;
+      cursor:pointer;
+    }
+    .cell:active{transform:scale(0.98)}
+
+    .cell.x{color:var(--accent)}
+    .cell.o{color:#f97316}
+
+    .cell.winning{box-shadow:0 8px 30px rgba(16,185,129,0.12), inset 0 1px 0 rgba(255,255,255,0.02)}
+
+    .controls{display:flex;gap:10px;justify-content:center;margin-top:6px}
+    button.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:inherit;cursor:pointer}
+    button.primary{background:linear-gradient(90deg,var(--accent),#7c3aed);border:0;padding:10px 14px;font-weight:700;border-radius:12px}
+
+    /* Result overlay */
+    .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(2,6,23,0.6);backdrop-filter:blur(4px);visibility:hidden;opacity:0;transition:opacity .18s ease, visibility .18s}
+    .overlay.show{visibility:visible;opacity:1}
+    .modal{background:linear-gradient(180deg,#071226  , #081226);padding:22px;border-radius:14px;box-shadow:0 12px 40px rgba(3,7,18,0.6);width:min(92%,420px);text-align:center}
+    .modal h2{margin:0 0 8px;font-size:1.25rem}
+    .modal p{margin:0 0 18px;color:var(--muted)}
+    .modal .actions{display:flex;gap:10px;justify-content:center}
+
+    /* small screens tweaks */
+    @media (max-width:420px){
+      .title{font-size:1rem}
+      .pill{font-size:0.85rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Tic Tac Toe game">
+    <header>
+      <div>
+        <div class="title">Tic‑Tac‑Toe</div>
+        <div class="sub">Mobile responsive — play X vs O</div>
+      </div>
+
+      <div class="scoreboard" aria-hidden="false">
+        <div class="pill"><span class="player-mark x" id="scoreX">X</span><span id="xScore">0</span></div>
+        <div class="pill"><span class="player-mark o" id="scoreO">O</span><span id="oScore">0</span></div>
+        <div class="pill"><span id="drawScore">Draws: 0</span></div>
+      </div>
+    </header>
+
+    <main class="board-wrap">
+      <div class="status" id="status">Current: <strong id="current">X</strong></div>
+
+      <div class="board" id="board" role="grid" aria-label="Tic Tac Toe board">
+        <!-- 9 cells -->
+        <button class="cell" data-index="0" aria-label="cell 1"></button>
+        <button class="cell" data-index="1" aria-label="cell 2"></button>
+        <button class="cell" data-index="2" aria-label="cell 3"></button>
+        <button class="cell" data-index="3" aria-label="cell 4"></button>
+        <button class="cell" data-index="4" aria-label="cell 5"></button>
+        <button class="cell" data-index="5" aria-label="cell 6"></button>
+        <button class="cell" data-index="6" aria-label="cell 7"></button>
+        <button class="cell" data-index="7" aria-label="cell 8"></button>
+        <button class="cell" data-index="8" aria-label="cell 9"></button>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="reset">Reset Score</button>
+        <button class="primary" id="newGame">New Game</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Result modal -->
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <h2 id="resultTitle">Player X wins!</h2>
+      <p id="resultText">Nice move — X connected three in a row.</p>
+      <div class="actions">
+        <button class="btn" id="continue">Continue</button>
+        <button class="primary" id="playAgain">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const winningCombos = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+
+      const cells = Array.from(document.querySelectorAll('.cell'));
+      const statusEl = document.getElementById('status');
+      const currentEl = document.getElementById('current');
+      const overlay = document.getElementById('overlay');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultText = document.getElementById('resultText');
+      const playAgainBtn = document.getElementById('playAgain');
+      const continueBtn = document.getElementById('continue');
+      const newGameBtn = document.getElementById('newGame');
+      const resetScoreBtn = document.getElementById('reset');
+
+      const xScoreEl = document.getElementById('xScore');
+      const oScoreEl = document.getElementById('oScore');
+      const drawScoreEl = document.getElementById('drawScore');
+
+      // game state
+      let boardState = Array(9).fill(null);
+      let current = 'X';
+      let running = true;
+      let scores = {X:0, O:0, D:0};
+
+      // load scores from localStorage if present
+      try{
+        const raw = localStorage.getItem('tictac-scores');
+        if(raw) scores = JSON.parse(raw);
+      }catch(e){console.warn('score load failed',e)}
+      updateScoreUI();
+
+      function updateScoreUI(){
+        xScoreEl.textContent = scores.X;
+        oScoreEl.textContent = scores.O;
+        drawScoreEl.textContent = `Draws: ${scores.D}`;
+      }
+
+      function setStatus(){
+        currentEl.textContent = current;
+      }
+
+      function handleClick(e){
+        const idx = Number(e.currentTarget.dataset.index);
+        if(!running || boardState[idx]) return;
+        makeMove(idx, current);
+      }
+
+      function makeMove(idx, player){
+        boardState[idx] = player;
+        const cell = cells[idx];
+        cell.textContent = player;
+        cell.classList.add(player.toLowerCase());
+
+        const winInfo = checkWin();
+        if(winInfo.winner){
+          running = false;
+          highlightWin(winInfo.combo);
+          scores[winInfo.winner] += 1;
+          saveScores();
+          showResult(`${winInfo.winner} wins!`, `Player ${winInfo.winner} connected three in a row.`);
+        } else if(boardState.every(Boolean)){
+          running = false;
+          scores.D += 1;
+          saveScores();
+          showResult('Draw', 'Nobody wins — it\'s a draw.');
+        } else {
+          current = current === 'X' ? 'O' : 'X';
+          setStatus();
+        }
+        updateScoreUI();
+      }
+
+      function checkWin(){
+        for(const combo of winningCombos){
+          const [a,b,c] = combo;
+          if(boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]){
+            return {winner: boardState[a], combo};
+          }
+        }
+        return {winner: null};
+      }
+
+      function highlightWin(combo){
+        combo.forEach(i => cells[i].classList.add('winning'));
+      }
+
+      function showResult(title, text){
+        resultTitle.textContent = title;
+        resultText.textContent = text;
+        overlay.classList.add('show');
+        overlay.setAttribute('aria-hidden','false');
+      }
+
+      function hideResult(){
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden','true');
+      }
+
+      function saveScores(){
+        try{ localStorage.setItem('tictac-scores', JSON.stringify(scores)); }catch(e){/* ignore */}
+      }
+
+      function resetBoard(){
+        boardState.fill(null);
+        cells.forEach(c => { c.textContent = ''; c.classList.remove('x','o','winning'); });
+        running = true;
+        current = 'X';
+        setStatus();
+      }
+
+      // public controls
+      cells.forEach(c => c.addEventListener('click', handleClick));
+      playAgainBtn.addEventListener('click', ()=>{ resetBoard(); hideResult(); });
+      continueBtn.addEventListener('click', ()=>{ hideResult(); });
+      newGameBtn.addEventListener('click', ()=>{ resetBoard(); });
+      resetScoreBtn.addEventListener('click', ()=>{
+        scores = {X:0,O:0,D:0}; saveScores(); updateScoreUI();
+      });
+
+      // keyboard accessibility — number keys 1-9 map to cells
+      window.addEventListener('keydown', (e)=>{
+        if(!/^[1-9]$/.test(e.key)) return;
+        const idx = Number(e.key) - 1;
+        const target = cells[idx];
+        if(target) target.click();
+      });
+
+      // initialize UI
+      setStatus();
+    })();
+  </script>
+</body>
+</html>
